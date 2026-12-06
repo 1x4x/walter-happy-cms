@@ -1,0 +1,9 @@
+<section class="block" style="padding:@(Math.Clamp(Block.Padding,0,100))px"><h2 style="color:@SafeColor">@Block.Title</h2>
+@switch(Block.Type){
+case "Image": if(SafeUrl is not null){<img src="@SafeUrl" alt="@Block.Title"/>} break;
+case "YouTube": if(VideoId is not null){<iframe title="@Block.Title" src="@($"https://www.youtube-nocookie.com/embed/{VideoId}")" allowfullscreen></iframe>} break;
+case "Products": <p>Italian buffet · minimum 10 guests</p><AuthorizeView Roles="Customer"><Authorized><p>249 SEK per person</p></Authorized><NotAuthorized><a href="/login">Sign in as a customer to see prices</a></NotAuthorized></AuthorizeView> break;
+case "Contact form": <p>Contact form configuration placeholder</p> break;
+default: <p>@Block.Content</p> break;
+}</section>
+@code { [Parameter,EditorRequired] public Block Block {get;set;}=new(); string SafeColor=>System.Text.RegularExpressions.Regex.IsMatch(Block.Color,"^#[0-9a-fA-F]{6}$")?Block.Color:"#c4b5fd"; string? SafeUrl=>Uri.TryCreate(Block.Content,UriKind.Absolute,out var u)&&u.Scheme=="https"?u.AbsoluteUri:null; string? VideoId {get {var s=Block.Content.Trim(); if(Uri.TryCreate(s,UriKind.Absolute,out var u)){if(u.Host=="youtu.be")s=u.AbsolutePath.Trim('/');else if(u.Host=="www.youtube.com"||u.Host=="youtube.com")s=Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(u.Query)["v"].ToString();else return null;} return System.Text.RegularExpressions.Regex.IsMatch(s,"^[A-Za-z0-9_-]{11}$")?s:null;}} }
