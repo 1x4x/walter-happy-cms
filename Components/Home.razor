@@ -1,0 +1,5 @@
+@page "/"
+@inject Store Store
+<header><strong>🐱 Walter Happy CMS</strong><nav><a href="/">Home</a> <a href="/login">Sign in</a> <AuthorizeView Roles="Admin"><a href="/admin">Editor</a></AuthorizeView></nav></header>
+<main>@foreach(var block in blocks){<BlockView Block="block"/>}</main>
+@code { List<Block> blocks=new(); protected override async Task OnInitializedAsync()=>blocks=await Store.Load(); }
