@@ -1,0 +1,28 @@
+name: Build and smoke test
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet restore
+      - run: dotnet build --no-restore --configuration Release
+      - name: Start application and check routes
+        shell: bash
+        run: |
+          dotnet run --no-build --configuration Release --no-launch-profile --urls http://127.0.0.1:5080 > app.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat app.log' EXIT
+          curl --retry 30 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:5080/ -o home.html
+          grep -q 'Walter Happy CMS' home.html
+          curl --fail http://127.0.0.1:5080/login -o login.html
+          grep -q 'Sign in' login.html
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:5080/admin)" = 302
